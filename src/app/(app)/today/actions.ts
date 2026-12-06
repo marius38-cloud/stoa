@@ -22,7 +22,8 @@ export async function submitReflection(userText: string): Promise<ReflectionOutp
   let reflection: ReflectionOutput;
   try {
     reflection = await getAIProvider().reflect({ userText: trimmed, locale });
-  } catch {
+  } catch (err) {
+    console.error("[submitReflection] AI provider threw:", err);
     return { error: "ai" };
   }
 
@@ -40,7 +41,15 @@ export async function submitReflection(userText: string): Promise<ReflectionOutp
       { onConflict: "user_id,reflection_date" }
     );
 
-  if (error) return { error: "save" };
+  if (error) {
+    console.error("[submitReflection] Supabase upsert failed:", {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+    });
+    return { error: "save" };
+  }
 
   revalidatePath("/today");
   return reflection;
